@@ -311,10 +311,10 @@ svg.fig{width:100%;max-width:340px;height:auto;display:block}
 .ax{fill:#2a1a22;stroke:#9a8a7a;stroke-width:2} .ax.up{fill:rgba(224,70,75,.25);stroke:#ff6b70} .ax.dn{fill:rgba(91,134,220,.25);stroke:#8fb0ff} .ax-n{fill:#fff;font-size:14px;font-weight:700} .ax-fb{fill:none;stroke:#b9a390;stroke-width:2;stroke-dasharray:4 3} .ax-fb.strong{stroke:#ff6b70;stroke-width:4} .ax-fb.weak{stroke-width:1;opacity:.5}
 .kv dd.ca-up{color:#ff8a8d;font-weight:700} .kv dd.ca-dn{color:#8fb0ff;font-weight:700} .kv dd.ca-eq{color:var(--muted)} .ca-org{margin-top:8px}
 /* 背景音樂 */
-#musbtn{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;width:46px;height:46px;display:grid;place-items:center;padding:0;border:2px solid #b9a390;border-radius:50%;background:#2a1620;color:#cdb9a8;cursor:pointer}
+#musbtn{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;min-width:46px;height:46px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font:inherit;font-size:14px;border:2px solid #b9a390;border-radius:23px;background:#2a1620;color:#cdb9a8;cursor:pointer}
 #musbtn.on{border-color:#e7b94a;color:#ffe2a0} #musbtn.on .off{display:none} #musbtn:focus-visible{outline:3px solid #ffe2a0;outline-offset:2px}
 #musbox{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:41;width:min(340px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;margin:0;box-shadow:0 10px 40px rgba(0,0,0,.6)}
-#musbox[hidden]{display:none} .mus-h{display:flex;justify-content:space-between;align-items:center;gap:8px} .mus-h h3{margin:0} #musvol{width:100%;min-height:32px;accent-color:#e0464b} .mus-l{display:grid;gap:6px;margin:10px 0} .mus-l .tog{text-align:left;width:100%}
+#musbox[hidden],#musbox [hidden]{display:none} .mus-h{display:flex;justify-content:space-between;align-items:center;gap:8px} .mus-h h3{margin:0} #musvol{width:100%;min-height:32px;accent-color:#e0464b} .mus-l{display:grid;gap:6px;margin:10px 0} .mus-l .tog{text-align:left;width:100%}
 #app{padding-bottom:72px!important}
 /* 心臟跳動全覽 */
 .cyviz{display:grid;grid-template-columns:1fr;gap:10px}

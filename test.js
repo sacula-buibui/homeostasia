@@ -19,7 +19,8 @@ function boot(seed, doc, opt) {
   vc.on('error', e => errors.push(String(e)));
   const dom = new JSDOM(doc || ('<!doctype html><html><head></head><body>' + html + '</body></html>'), {runScripts: 'dangerously', virtualConsole: vc, url: 'https://example.test/', pretendToBeVisual: true,
     beforeParse(w) { if (opt.before) opt.before(w); else w.HTMLCanvasElement.prototype.getContext = () => null; }});
-  const w = dom.window;
+  const w = dom.window; w.__plays = 0;
+  w.HTMLMediaElement.prototype.play = function () { w.__plays++; return opt.blockAudio ? Promise.reject(Object.assign(new Error('x'), {name: 'NotAllowedError'})) : Promise.resolve(); }; w.HTMLMediaElement.prototype.pause = () => {}; w.HTMLMediaElement.prototype.load = () => {};
   const G = w.__GAME;
   let s = seed || 12345;
   G.setRandom(() => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; });
@@ -713,7 +714,7 @@ section('其他模式、研究室、考試重點、簡答卡、設定');
   G.S.wrong = [Q[0].id]; G.go('review'); ok(T() === '02', '複習曲錯誤'); click(env, '[data-act="startReview"]'); ok(T() === '02', '複習作答曲錯誤');
   G.ACT.lab(); ok(T() === '04', '研究室曲錯誤'); G.ACT.focus(); ok(T() === '04', '考試重點曲錯誤');
   doc.getElementById('musbtn').click(); ok(!doc.getElementById('musbox').hidden && doc.querySelectorAll('#musbox [data-pick]').length === 8, '音樂面板錯誤');
-  doc.querySelector('#musbox [data-pick="04"]').click(); ok(w.HFM.state.pick === '04' && w.HFM.state.on === 1, '選曲沒有生效'); ok(/不支援/.test(doc.getElementById('musbox').textContent), '不支援音訊時應說明');
+  doc.querySelector('#musbox [data-pick="04"]').click(); ok(w.HFM.state.pick === '04' && w.HFM.state.on === 1, '選曲沒有生效'); ok(w.__plays >= 1 && w.HFM.state.cur === '04' && w.HFM.el.some(a => /music\/04\.mp3$/.test(a.src)), '選曲後沒有開始播放');
   doc.querySelector('#musbox [data-m="onoff"]').click(); ok(w.HFM.state.on === 0, '關閉音樂失敗'); doc.querySelector('#musbox [data-m="close"]').click(); ok(doc.getElementById('musbox').hidden, '關閉面板失敗');
   ok(JSON.parse(w.localStorage.getItem('homeostasia_music_v1')).pick === '04', '音樂設定沒保存'); ok(env.errors.length === 0, '音樂介面有錯誤：' + env.errors.join());
 }
