@@ -23,7 +23,7 @@ async def one(p,name,url,w,h,init=None):
     await g.evaluate("__GAME.startBattle('muteking',null)"); await wait('07'); await g.evaluate("__GAME.startBattle('noisebug',null)"); await wait('06')
     for t in ('04','02','03','01'): await g.click(f'[data-pick="{t}"]')     # 快速連按
     await wait('01')
-    await g.evaluate("()=>{const a=HFM.el.find(e=>!e.paused);a.currentTime=HFM.TR['01'][2]-2.5}"); await g.wait_for_timeout(3300); s=await g.evaluate(ST); print('   循環後',s['el']); assert any(e[0]=='01' and not e[1] and e[2]<3 for e in s['el'])
+    await g.evaluate("()=>{const a=HFM.el.find(e=>!e.paused);a.currentTime=(HFM.state.canVol?HFM.TR['01'][2]:a.duration)-2.5}"); await g.wait_for_timeout(3300); s=await g.evaluate(ST); print('   循環後',s['el']); assert any(e[0]=='01' and not e[1] and e[2]<3 for e in s['el'])
     await g.click('[data-m=onoff]'); await g.wait_for_timeout(900); s=await g.evaluate(ST); print('   關閉',s['el']); assert all(e[1] for e in s['el'])
     await g.click('[data-m=onoff]'); await wait('01'); await g.reload(); await g.wait_for_timeout(400); assert not (await g.evaluate(ST))['playing']
     await g.mouse.click(5,5); await wait('01')     # 重新整理後，第一次點擊就接續播放
@@ -33,10 +33,22 @@ async def m():
         await one(p,'web','http://127.0.0.1:8765/homeostasia/',375,812); await one(p,'file','file://'+R+'/恆定大陸.html',1280,800)
         # 模擬 iPhone：不能調音量
         await one(p,'ios','http://127.0.0.1:8765/homeostasia/',390,844,"Object.defineProperty(HTMLMediaElement.prototype,'volume',{get(){return 1},set(v){}})")
-        # 直接播放失敗（404/不支援串流）時的備援
-        b=await p.chromium.launch(); g=await b.new_page(); n=[0]
-        async def rt(r):
-            n[0]+=1
-            await (r.abort() if r.request.resource_type=='media' else r.continue_())
-        await g.route('**/music/*.mp3',rt); await g.goto('http://127.0.0.1:8765/homeostasia/'); await g.click('#musbtn'); await g.click('[data-m=onoff]'); await g.wait_for_timeout(3500); print('備援',await g.evaluate(ST)); assert (await g.evaluate(ST))['playing']; await b.close()
+        # 各種卡住的情況：直接播放停住／被系統中斷／整站停住／全部失敗
+        async def case(name,init=None,media='go',fetch_='go',cdn='go',sec=9,want=True):
+            b=await p.chromium.launch(); c=await b.new_context(viewport={'width':390,'height':844}); g=await c.new_page(); hold=[]
+            if init: await g.add_init_script(init)
+            async def rt(r):
+                k=cdn if 'jsdelivr' in r.request.url else media if r.request.resource_type=='media' else fetch_
+                if k=='hang': hold.append(r); return
+                if k=='fail': await r.abort(); return
+                if 'jsdelivr' in r.request.url: await r.fulfill(path=R+'/music/01.mp3',headers={'Access-Control-Allow-Origin':'*','Content-Type':'audio/mpeg'}); return
+                await r.continue_()
+            await g.route('**/music/*.mp3',rt); await g.goto('http://127.0.0.1:8765/homeostasia/'); await g.click('#musbtn'); await g.click('[data-m=onoff]'); seen=[]
+            for _ in range(sec*2):
+                await g.wait_for_timeout(500); x=await g.inner_text('[data-m=now]'); seen.append(x) if not seen or seen[-1]!=x else None
+            s=await g.evaluate(ST); print('==',name,seen,s['el']); ok=any(not e[1] and e[2]>.3 for e in s['el']); assert ok==want and '載入中…' not in seen[-1] and '下載中' not in seen[-1],s; await b.close()
+        IOS="Object.defineProperty(HTMLMediaElement.prototype,'volume',{get(){return 1},set(v){}});"
+        await case('串流停住→改用下載',media='hang',sec=9); await case('串流停住（iPhone）',IOS,media='hang',sec=9); await case('串流失敗',media='fail',sec=4)
+        await case('播放被系統中斷兩次',IOS+"let n=0;const P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(n++<2){this.load();return Promise.reject(new DOMException('x','AbortError'))}return P.call(this)}",sec=9)
+        await case('GitHub 停住→備用來源',media='hang',fetch_='hang',sec=20); await case('全部失敗→說明原因',media='hang',fetch_='fail',cdn='fail',sec=8,want=False)
 asyncio.run(m()); print('音樂檢查通過')
